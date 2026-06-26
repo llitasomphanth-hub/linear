@@ -815,6 +815,8 @@ export type AiConversation = Node & {
   context: Scalars["JSONObject"];
   /** The time at which the entity was created. */
   createdAt: Scalars["DateTime"];
+  /** [Internal] The document this shared conversation is attached to. Null if the conversation is private. */
+  document?: Maybe<Document>;
   /** [Internal] The log ID of the AI response. */
   evalLogId?: Maybe<Scalars["String"]>;
   /** The unique identifier of the entity. */
@@ -1440,7 +1442,6 @@ export type AiConversationPromptCodingSessionToolCall = AiConversationBaseToolCa
 
 export type AiConversationPromptCodingSessionToolCallArgs = {
   __typename?: "AiConversationPromptCodingSessionToolCallArgs";
-  agentSessionId: Scalars["String"];
   prompt: Scalars["String"];
   queued?: Maybe<Scalars["Boolean"]>;
 };
@@ -1542,6 +1543,32 @@ export type AiConversationQueryViewToolCallArgsView = {
   predefinedView?: Maybe<Scalars["String"]>;
   type: Scalars["String"];
 };
+
+export type AiConversationReadFileToolCall = AiConversationBaseToolCall & {
+  __typename?: "AiConversationReadFileToolCall";
+  /** The arguments to the tool call. */
+  args?: Maybe<AiConversationReadFileToolCallArgs>;
+  displayInfo: AiConversationToolDisplayInfo;
+  /** The name of the tool that was called. */
+  name: AiConversationTool;
+  /** The arguments of the tool call. */
+  rawArgs?: Maybe<Scalars["JSON"]>;
+  /** The result of the tool call. */
+  rawResult?: Maybe<Scalars["JSON"]>;
+};
+
+export type AiConversationReadFileToolCallArgs = {
+  __typename?: "AiConversationReadFileToolCallArgs";
+  assetUrl?: Maybe<Scalars["String"]>;
+  mode?: Maybe<AiConversationReadFileToolCallArgsMode>;
+  name?: Maybe<Scalars["String"]>;
+  query?: Maybe<Scalars["String"]>;
+};
+
+export enum AiConversationReadFileToolCallArgsMode {
+  Read = "read",
+  Search = "search",
+}
 
 export type AiConversationReadSandboxFileToolCall = AiConversationBaseToolCall & {
   __typename?: "AiConversationReadSandboxFileToolCall";
@@ -1838,6 +1865,7 @@ export enum AiConversationTool {
   QueryActivity = "QueryActivity",
   QueryUpdates = "QueryUpdates",
   QueryView = "QueryView",
+  ReadFile = "ReadFile",
   ReadSandboxFile = "ReadSandboxFile",
   Research = "Research",
   RestoreEntity = "RestoreEntity",
@@ -1876,6 +1904,7 @@ export type AiConversationToolCall =
   | AiConversationQueryActivityToolCall
   | AiConversationQueryUpdatesToolCall
   | AiConversationQueryViewToolCall
+  | AiConversationReadFileToolCall
   | AiConversationReadSandboxFileToolCall
   | AiConversationResearchToolCall
   | AiConversationRestoreEntityToolCall
@@ -6633,6 +6662,8 @@ export type Favorite = Node & {
   id: Scalars["ID"];
   /** The favorited initiative. */
   initiative?: Maybe<Initiative>;
+  /** [INTERNAL] The favorited initiative label. */
+  initiativeLabel?: Maybe<InitiativeLabel>;
   /** The targeted tab of the initiative. */
   initiativeTab?: Maybe<InitiativeTab>;
   /** The favorited issue. */
@@ -6721,6 +6752,8 @@ export type FavoriteCreateInput = {
   id?: InputMaybe<Scalars["String"]>;
   /** [INTERNAL] The identifier of the initiative to favorite. */
   initiativeId?: InputMaybe<Scalars["String"]>;
+  /** [INTERNAL] The identifier of the initiative label to favorite. */
+  initiativeLabelId?: InputMaybe<Scalars["String"]>;
   /** The tab of the initiative to favorite. */
   initiativeTab?: InputMaybe<InitiativeTab>;
   /** The identifier of the issue to favorite. Can be a UUID or issue identifier (e.g., 'LIN-123'). */
@@ -8954,6 +8987,8 @@ export type IntegrationUpdateInput = {
   settings?: InputMaybe<IntegrationSettingsInput>;
   /** The ID of the workflow definition draft that this integration should be assigned to. */
   workflowDefinitionDraftId?: InputMaybe<Scalars["String"]>;
+  /** The ID of the workflow definition that this integration should be assigned to. */
+  workflowDefinitionId?: InputMaybe<Scalars["String"]>;
 };
 
 /** The configuration of all integrations for different entities. Controls Slack notification preferences for a specific team, project, initiative, or custom view. Exactly one of teamId, projectId, customViewId, or initiativeId must be set, determining which entity these integration settings apply to. */
@@ -9100,12 +9135,16 @@ export type IntercomSettingsInput = {
   automateTicketReopeningOnProjectCancellation?: InputMaybe<Scalars["Boolean"]>;
   /** Whether a ticket should be automatically reopened when its linked Linear project is completed. */
   automateTicketReopeningOnProjectCompletion?: InputMaybe<Scalars["Boolean"]>;
+  /** [INTERNAL] An optional destination team ID for issues created by automatic Intercom conversation intake. */
+  automaticConversationIntakeTeamId?: InputMaybe<Scalars["String"]>;
   /** [ALPHA] Whether customer and customer requests should not be automatically created when conversations are linked to a Linear issue. */
   disableCustomerRequestsAutoCreation?: InputMaybe<Scalars["Boolean"]>;
   /** Whether Linear Agent should be enabled for this integration. */
   enableAiIntake?: InputMaybe<Scalars["Boolean"]>;
   /** Whether Linear Agent should process supported attachments from Intercom conversations during AI intake. When false, attachments are omitted from the prompt. */
   enableAiIntakeAttachmentProcessing?: InputMaybe<Scalars["Boolean"]>;
+  /** [INTERNAL] Whether new Intercom conversations should automatically create Linear issues with Linear Agent. */
+  enableAutomaticConversationIntake?: InputMaybe<Scalars["Boolean"]>;
   /** Whether an internal message should be added when someone comments on an issue. */
   sendNoteOnComment?: InputMaybe<Scalars["Boolean"]>;
   /** Whether an internal message should be added when a Linear issue changes status (for status types except completed or canceled). */
@@ -23786,6 +23825,8 @@ export type Team = Node & {
   inheritSlackAutoCreateProjectChannel: Scalars["Boolean"];
   /** Whether the team should inherit its workflow statuses from its parent. Only applies to sub-teams. */
   inheritWorkflowStatuses: Scalars["Boolean"];
+  /** [ALPHA] Whether initiatives are shown in the team's sidebar. */
+  initiativesEnabled: Scalars["Boolean"];
   /** Settings for all integrations associated with that team. */
   integrationsSettings?: Maybe<IntegrationsSettings>;
   /**
@@ -26740,6 +26781,8 @@ export type WorkflowDefinition = Node & {
   __typename?: "WorkflowDefinition";
   /** The ordered list of activities (actions) that are executed when the workflow triggers, such as updating issue properties, sending notifications, or calling webhooks. */
   activities: Scalars["JSONObject"];
+  /** Whether the workflow should apply to sub teams. */
+  applyToSubTeams: Scalars["Boolean"];
   /** The time at which the entity was archived. Null if the entity has not been archived. */
   archivedAt?: Maybe<Scalars["DateTime"]>;
   /** The color of the workflow as a HEX string. Used in the UI to visually identify the workflow. */
@@ -27399,7 +27442,7 @@ type AiConversationBasePart_AiConversationToolCallPart_Fragment = { __typename: 
             args?: Maybe<
               { __typename: "AiConversationPromptCodingSessionToolCallArgs" } & Pick<
                 AiConversationPromptCodingSessionToolCallArgs,
-                "agentSessionId" | "prompt" | "queued"
+                "prompt" | "queued"
               >
             >;
             result?: Maybe<
@@ -27495,6 +27538,21 @@ type AiConversationBasePart_AiConversationToolCallPart_Fragment = { __typename: 
                       >;
                     };
                 }
+            >;
+            displayInfo: { __typename: "AiConversationToolDisplayInfo" } & Pick<
+              AiConversationToolDisplayInfo,
+              "activeLabel" | "detail" | "icon" | "inactiveLabel" | "result"
+            >;
+          })
+      | ({ __typename: "AiConversationReadFileToolCall" } & Pick<
+          AiConversationReadFileToolCall,
+          "rawArgs" | "name" | "rawResult"
+        > & {
+            args?: Maybe<
+              { __typename: "AiConversationReadFileToolCallArgs" } & Pick<
+                AiConversationReadFileToolCallArgs,
+                "assetUrl" | "mode" | "name" | "query"
+              >
             >;
             displayInfo: { __typename: "AiConversationToolDisplayInfo" } & Pick<
               AiConversationToolDisplayInfo,
@@ -32763,7 +32821,7 @@ export type AiConversationToolCallPartFragment = { __typename: "AiConversationTo
             args?: Maybe<
               { __typename: "AiConversationPromptCodingSessionToolCallArgs" } & Pick<
                 AiConversationPromptCodingSessionToolCallArgs,
-                "agentSessionId" | "prompt" | "queued"
+                "prompt" | "queued"
               >
             >;
             result?: Maybe<
@@ -32859,6 +32917,21 @@ export type AiConversationToolCallPartFragment = { __typename: "AiConversationTo
                       >;
                     };
                 }
+            >;
+            displayInfo: { __typename: "AiConversationToolDisplayInfo" } & Pick<
+              AiConversationToolDisplayInfo,
+              "activeLabel" | "detail" | "icon" | "inactiveLabel" | "result"
+            >;
+          })
+      | ({ __typename: "AiConversationReadFileToolCall" } & Pick<
+          AiConversationReadFileToolCall,
+          "rawArgs" | "name" | "rawResult"
+        > & {
+            args?: Maybe<
+              { __typename: "AiConversationReadFileToolCallArgs" } & Pick<
+                AiConversationReadFileToolCallArgs,
+                "assetUrl" | "mode" | "name" | "query"
+              >
             >;
             displayInfo: { __typename: "AiConversationToolDisplayInfo" } & Pick<
               AiConversationToolDisplayInfo,
@@ -33784,6 +33857,7 @@ export type WorkflowDefinitionFragment = { __typename: "WorkflowDefinition" } & 
   | "id"
   | "slugId"
   | "enabled"
+  | "applyToSubTeams"
   | "runOnce"
 > & {
     customView?: Maybe<{ __typename?: "CustomView" } & Pick<CustomView, "id">>;
@@ -34669,6 +34743,7 @@ export type IssueHistoryTriageRuleMetadataFragment = { __typename: "IssueHistory
       | "id"
       | "slugId"
       | "enabled"
+      | "applyToSubTeams"
       | "runOnce"
     > & {
         customView?: Maybe<{ __typename?: "CustomView" } & Pick<CustomView, "id">>;
@@ -34710,6 +34785,7 @@ export type IssueHistoryWorkflowMetadataFragment = { __typename: "IssueHistoryWo
       | "id"
       | "slugId"
       | "enabled"
+      | "applyToSubTeams"
       | "runOnce"
     > & {
         customView?: Maybe<{ __typename?: "CustomView" } & Pick<CustomView, "id">>;
@@ -39362,7 +39438,7 @@ type AiConversationBaseToolCall_AiConversationPromptCodingSessionToolCall_Fragme
     args?: Maybe<
       { __typename: "AiConversationPromptCodingSessionToolCallArgs" } & Pick<
         AiConversationPromptCodingSessionToolCallArgs,
-        "agentSessionId" | "prompt" | "queued"
+        "prompt" | "queued"
       >
     >;
     result?: Maybe<
@@ -39458,6 +39534,21 @@ type AiConversationBaseToolCall_AiConversationQueryViewToolCall_Fragment = {
               >;
             };
         }
+    >;
+  };
+
+type AiConversationBaseToolCall_AiConversationReadFileToolCall_Fragment = {
+  __typename: "AiConversationReadFileToolCall";
+} & Pick<AiConversationReadFileToolCall, "rawArgs" | "name" | "rawResult"> & {
+    displayInfo: { __typename: "AiConversationToolDisplayInfo" } & Pick<
+      AiConversationToolDisplayInfo,
+      "activeLabel" | "detail" | "icon" | "inactiveLabel" | "result"
+    >;
+    args?: Maybe<
+      { __typename: "AiConversationReadFileToolCallArgs" } & Pick<
+        AiConversationReadFileToolCallArgs,
+        "assetUrl" | "mode" | "name" | "query"
+      >
     >;
   };
 
@@ -39762,6 +39853,7 @@ export type AiConversationBaseToolCallFragment =
   | AiConversationBaseToolCall_AiConversationQueryActivityToolCall_Fragment
   | AiConversationBaseToolCall_AiConversationQueryUpdatesToolCall_Fragment
   | AiConversationBaseToolCall_AiConversationQueryViewToolCall_Fragment
+  | AiConversationBaseToolCall_AiConversationReadFileToolCall_Fragment
   | AiConversationBaseToolCall_AiConversationReadSandboxFileToolCall_Fragment
   | AiConversationBaseToolCall_AiConversationResearchToolCall_Fragment
   | AiConversationBaseToolCall_AiConversationRestoreEntityToolCall_Fragment
@@ -40289,7 +40381,7 @@ export type AiConversationPromptCodingSessionToolCallFragment = {
     args?: Maybe<
       { __typename: "AiConversationPromptCodingSessionToolCallArgs" } & Pick<
         AiConversationPromptCodingSessionToolCallArgs,
-        "agentSessionId" | "prompt" | "queued"
+        "prompt" | "queued"
       >
     >;
     result?: Maybe<
@@ -40324,7 +40416,7 @@ export type AiConversationPromptCodingSessionToolCallFragment = {
 
 export type AiConversationPromptCodingSessionToolCallArgsFragment = {
   __typename: "AiConversationPromptCodingSessionToolCallArgs";
-} & Pick<AiConversationPromptCodingSessionToolCallArgs, "agentSessionId" | "prompt" | "queued">;
+} & Pick<AiConversationPromptCodingSessionToolCallArgs, "prompt" | "queued">;
 
 export type AiConversationPromptCodingSessionToolCallResultFragment = {
   __typename: "AiConversationPromptCodingSessionToolCallResult";
@@ -40475,6 +40567,27 @@ export type AiConversationQueryViewToolCallArgsViewFragment = {
       >
     >;
   };
+
+export type AiConversationReadFileToolCallFragment = { __typename: "AiConversationReadFileToolCall" } & Pick<
+  AiConversationReadFileToolCall,
+  "rawArgs" | "name" | "rawResult"
+> & {
+    args?: Maybe<
+      { __typename: "AiConversationReadFileToolCallArgs" } & Pick<
+        AiConversationReadFileToolCallArgs,
+        "assetUrl" | "mode" | "name" | "query"
+      >
+    >;
+    displayInfo: { __typename: "AiConversationToolDisplayInfo" } & Pick<
+      AiConversationToolDisplayInfo,
+      "activeLabel" | "detail" | "icon" | "inactiveLabel" | "result"
+    >;
+  };
+
+export type AiConversationReadFileToolCallArgsFragment = { __typename: "AiConversationReadFileToolCallArgs" } & Pick<
+  AiConversationReadFileToolCallArgs,
+  "assetUrl" | "mode" | "name" | "query"
+>;
 
 export type AiConversationReadSandboxFileToolCallFragment = {
   __typename: "AiConversationReadSandboxFileToolCall";
@@ -80805,7 +80918,6 @@ export const AiConversationPromptCodingSessionToolCallArgsFragmentDoc = new Type
   `
     fragment AiConversationPromptCodingSessionToolCallArgs on AiConversationPromptCodingSessionToolCallArgs {
   __typename
-  agentSessionId
   prompt
   queued
 }
@@ -80852,7 +80964,6 @@ export const AiConversationPromptCodingSessionToolCallFragmentDoc = new TypedDoc
 }
     fragment AiConversationPromptCodingSessionToolCallArgs on AiConversationPromptCodingSessionToolCallArgs {
   __typename
-  agentSessionId
   prompt
   queued
 }
@@ -81072,6 +81183,49 @@ fragment AiConversationToolDisplayInfo on AiConversationToolDisplayInfo {
 }`,
   { fragmentName: "AiConversationQueryViewToolCall" }
 ) as unknown as TypedDocumentString<AiConversationQueryViewToolCallFragment, unknown>;
+export const AiConversationReadFileToolCallArgsFragmentDoc = new TypedDocumentString(
+  `
+    fragment AiConversationReadFileToolCallArgs on AiConversationReadFileToolCallArgs {
+  __typename
+  assetUrl
+  mode
+  name
+  query
+}
+    `,
+  { fragmentName: "AiConversationReadFileToolCallArgs" }
+) as unknown as TypedDocumentString<AiConversationReadFileToolCallArgsFragment, unknown>;
+export const AiConversationReadFileToolCallFragmentDoc = new TypedDocumentString(
+  `
+    fragment AiConversationReadFileToolCall on AiConversationReadFileToolCall {
+  __typename
+  rawArgs
+  args {
+    ...AiConversationReadFileToolCallArgs
+  }
+  name
+  rawResult
+  displayInfo {
+    ...AiConversationToolDisplayInfo
+  }
+}
+    fragment AiConversationReadFileToolCallArgs on AiConversationReadFileToolCallArgs {
+  __typename
+  assetUrl
+  mode
+  name
+  query
+}
+fragment AiConversationToolDisplayInfo on AiConversationToolDisplayInfo {
+  __typename
+  activeLabel
+  detail
+  icon
+  inactiveLabel
+  result
+}`,
+  { fragmentName: "AiConversationReadFileToolCall" }
+) as unknown as TypedDocumentString<AiConversationReadFileToolCallFragment, unknown>;
 export const AiConversationReadSandboxFileToolCallArgsFragmentDoc = new TypedDocumentString(
   `
     fragment AiConversationReadSandboxFileToolCallArgs on AiConversationReadSandboxFileToolCallArgs {
@@ -81844,6 +81998,9 @@ export const AiConversationToolCallPartFragmentDoc = new TypedDocumentString(
     ... on AiConversationQueryViewToolCall {
       ...AiConversationQueryViewToolCall
     }
+    ... on AiConversationReadFileToolCall {
+      ...AiConversationReadFileToolCall
+    }
     ... on AiConversationReadSandboxFileToolCall {
       ...AiConversationReadSandboxFileToolCall
     }
@@ -82196,7 +82353,6 @@ fragment AiConversationPromptCodingSessionToolCall on AiConversationPromptCoding
 }
 fragment AiConversationPromptCodingSessionToolCallArgs on AiConversationPromptCodingSessionToolCallArgs {
   __typename
-  agentSessionId
   prompt
   queued
 }
@@ -82276,6 +82432,25 @@ fragment AiConversationQueryViewToolCallArgsView on AiConversationQueryViewToolC
   }
   predefinedView
   type
+}
+fragment AiConversationReadFileToolCall on AiConversationReadFileToolCall {
+  __typename
+  rawArgs
+  args {
+    ...AiConversationReadFileToolCallArgs
+  }
+  name
+  rawResult
+  displayInfo {
+    ...AiConversationToolDisplayInfo
+  }
+}
+fragment AiConversationReadFileToolCallArgs on AiConversationReadFileToolCallArgs {
+  __typename
+  assetUrl
+  mode
+  name
+  query
 }
 fragment AiConversationReadSandboxFileToolCall on AiConversationReadSandboxFileToolCall {
   __typename
@@ -82908,6 +83083,9 @@ fragment AiConversationToolCallPart on AiConversationToolCallPart {
     ... on AiConversationQueryViewToolCall {
       ...AiConversationQueryViewToolCall
     }
+    ... on AiConversationReadFileToolCall {
+      ...AiConversationReadFileToolCall
+    }
     ... on AiConversationReadSandboxFileToolCall {
       ...AiConversationReadSandboxFileToolCall
     }
@@ -83339,7 +83517,6 @@ fragment AiConversationPromptCodingSessionToolCall on AiConversationPromptCoding
 }
 fragment AiConversationPromptCodingSessionToolCallArgs on AiConversationPromptCodingSessionToolCallArgs {
   __typename
-  agentSessionId
   prompt
   queued
 }
@@ -83419,6 +83596,25 @@ fragment AiConversationQueryViewToolCallArgsView on AiConversationQueryViewToolC
   }
   predefinedView
   type
+}
+fragment AiConversationReadFileToolCall on AiConversationReadFileToolCall {
+  __typename
+  rawArgs
+  args {
+    ...AiConversationReadFileToolCallArgs
+  }
+  name
+  rawResult
+  displayInfo {
+    ...AiConversationToolDisplayInfo
+  }
+}
+fragment AiConversationReadFileToolCallArgs on AiConversationReadFileToolCallArgs {
+  __typename
+  assetUrl
+  mode
+  name
+  query
 }
 fragment AiConversationReadSandboxFileToolCall on AiConversationReadSandboxFileToolCall {
   __typename
@@ -87794,6 +87990,7 @@ export const WorkflowDefinitionFragmentDoc = new TypedDocumentString(
   }
   slugId
   enabled
+  applyToSubTeams
   runOnce
 }
     `,
@@ -87861,6 +88058,7 @@ export const IssueHistoryTriageRuleMetadataFragmentDoc = new TypedDocumentString
   }
   slugId
   enabled
+  applyToSubTeams
   runOnce
 }
 fragment IssueHistoryTriageRuleError on IssueHistoryTriageRuleError {
@@ -87966,6 +88164,7 @@ export const IssueHistoryWorkflowMetadataFragmentDoc = new TypedDocumentString(
   }
   slugId
   enabled
+  applyToSubTeams
   runOnce
 }`,
   { fragmentName: "IssueHistoryWorkflowMetadata" }
@@ -95354,6 +95553,9 @@ export const AiConversationBaseToolCallFragmentDoc = new TypedDocumentString(
   ... on AiConversationQueryViewToolCall {
     ...AiConversationQueryViewToolCall
   }
+  ... on AiConversationReadFileToolCall {
+    ...AiConversationReadFileToolCall
+  }
   ... on AiConversationReadSandboxFileToolCall {
     ...AiConversationReadSandboxFileToolCall
   }
@@ -95695,7 +95897,6 @@ fragment AiConversationPromptCodingSessionToolCall on AiConversationPromptCoding
 }
 fragment AiConversationPromptCodingSessionToolCallArgs on AiConversationPromptCodingSessionToolCallArgs {
   __typename
-  agentSessionId
   prompt
   queued
 }
@@ -95775,6 +95976,25 @@ fragment AiConversationQueryViewToolCallArgsView on AiConversationQueryViewToolC
   }
   predefinedView
   type
+}
+fragment AiConversationReadFileToolCall on AiConversationReadFileToolCall {
+  __typename
+  rawArgs
+  args {
+    ...AiConversationReadFileToolCallArgs
+  }
+  name
+  rawResult
+  displayInfo {
+    ...AiConversationToolDisplayInfo
+  }
+}
+fragment AiConversationReadFileToolCallArgs on AiConversationReadFileToolCallArgs {
+  __typename
+  assetUrl
+  mode
+  name
+  query
 }
 fragment AiConversationReadSandboxFileToolCall on AiConversationReadSandboxFileToolCall {
   __typename

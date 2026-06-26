@@ -1321,6 +1321,10 @@ type AiConversation implements Node {
   """
   createdAt: DateTime!
   """
+  [Internal] The document this shared conversation is attached to. Null if the conversation is private.
+  """
+  document: Document
+  """
   [Internal] The log ID of the AI response.
   """
   evalLogId: String
@@ -2183,7 +2187,6 @@ type AiConversationPromptCodingSessionToolCall implements AiConversationBaseTool
 }
 
 type AiConversationPromptCodingSessionToolCallArgs {
-  agentSessionId: String!
   prompt: String!
   queued: Boolean
 }
@@ -2313,6 +2316,38 @@ type AiConversationQueryViewToolCallArgsView {
   group: AiConversationSearchEntitiesToolCallResultEntities
   predefinedView: String
   type: String!
+}
+
+type AiConversationReadFileToolCall implements AiConversationBaseToolCall {
+  """
+  The arguments to the tool call.
+  """
+  args: AiConversationReadFileToolCallArgs
+  displayInfo: AiConversationToolDisplayInfo!
+  """
+  The name of the tool that was called.
+  """
+  name: AiConversationTool!
+  """
+  The arguments of the tool call.
+  """
+  rawArgs: JSON
+  """
+  The result of the tool call.
+  """
+  rawResult: JSON
+}
+
+type AiConversationReadFileToolCallArgs {
+  assetUrl: String
+  mode: AiConversationReadFileToolCallArgsMode
+  name: String
+  query: String
+}
+
+enum AiConversationReadFileToolCallArgsMode {
+  read
+  search
 }
 
 type AiConversationReadSandboxFileToolCall implements AiConversationBaseToolCall {
@@ -2704,6 +2739,7 @@ enum AiConversationTool {
   QueryActivity
   QueryUpdates
   QueryView
+  ReadFile
   ReadSandboxFile
   Research
   RestoreEntity
@@ -2744,6 +2780,7 @@ union AiConversationToolCall =
   | AiConversationQueryActivityToolCall
   | AiConversationQueryUpdatesToolCall
   | AiConversationQueryViewToolCall
+  | AiConversationReadFileToolCall
   | AiConversationReadSandboxFileToolCall
   | AiConversationResearchToolCall
   | AiConversationRestoreEntityToolCall
@@ -11171,6 +11208,10 @@ type Favorite implements Node {
   """
   initiative: Initiative
   """
+  [INTERNAL] The favorited initiative label.
+  """
+  initiativeLabel: InitiativeLabel
+  """
   The targeted tab of the initiative.
   """
   initiativeTab: InitiativeTab
@@ -11311,6 +11352,10 @@ input FavoriteCreateInput {
   [INTERNAL] The identifier of the initiative to favorite.
   """
   initiativeId: String
+  """
+  [INTERNAL] The identifier of the initiative label to favorite.
+  """
+  initiativeLabelId: String
   """
   The tab of the initiative to favorite.
   """
@@ -15167,6 +15212,10 @@ input IntegrationUpdateInput {
   The ID of the workflow definition draft that this integration should be assigned to.
   """
   workflowDefinitionDraftId: String
+  """
+  The ID of the workflow definition that this integration should be assigned to.
+  """
+  workflowDefinitionId: String
 }
 
 """
@@ -15431,6 +15480,10 @@ input IntercomSettingsInput {
   """
   automateTicketReopeningOnProjectCompletion: Boolean
   """
+  [INTERNAL] An optional destination team ID for issues created by automatic Intercom conversation intake.
+  """
+  automaticConversationIntakeTeamId: String
+  """
   [ALPHA] Whether customer and customer requests should not be automatically created when conversations are linked to a Linear issue.
   """
   disableCustomerRequestsAutoCreation: Boolean
@@ -15442,6 +15495,10 @@ input IntercomSettingsInput {
   Whether Linear Agent should process supported attachments from Intercom conversations during AI intake. When false, attachments are omitted from the prompt.
   """
   enableAiIntakeAttachmentProcessing: Boolean
+  """
+  [INTERNAL] Whether new Intercom conversations should automatically create Linear issues with Linear Agent.
+  """
+  enableAutomaticConversationIntake: Boolean
   """
   Whether an internal message should be added when someone comments on an issue.
   """
@@ -42771,6 +42828,10 @@ type Team implements Node {
   """
   inheritWorkflowStatuses: Boolean!
   """
+  [ALPHA] Whether initiatives are shown in the team's sidebar.
+  """
+  initiativesEnabled: Boolean!
+  """
   Settings for all integrations associated with that team.
   """
   integrationsSettings: IntegrationsSettings
@@ -47954,6 +48015,10 @@ type WorkflowDefinition implements Node {
   The ordered list of activities (actions) that are executed when the workflow triggers, such as updating issue properties, sending notifications, or calling webhooks.
   """
   activities: JSONObject!
+  """
+  Whether the workflow should apply to sub teams.
+  """
+  applyToSubTeams: Boolean!
   """
   The time at which the entity was archived. Null if the entity has not been archived.
   """

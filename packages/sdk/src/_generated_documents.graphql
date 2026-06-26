@@ -4279,6 +4279,9 @@ fragment AiConversationToolCallPart on AiConversationToolCallPart {
     ... on AiConversationQueryViewToolCall {
       ...AiConversationQueryViewToolCall
     }
+    ... on AiConversationReadFileToolCall {
+      ...AiConversationReadFileToolCall
+    }
     ... on AiConversationReadSandboxFileToolCall {
       ...AiConversationReadSandboxFileToolCall
     }
@@ -5412,6 +5415,8 @@ fragment WorkflowDefinition on WorkflowDefinition {
   slugId
   # Whether the workflow is enabled and will execute when its trigger conditions are met.
   enabled
+  # Whether the workflow should apply to sub teams.
+  applyToSubTeams
   # Whether the workflow should only execute once per entity. When true, the workflow is excluded from matching automations for an entity if it has already been executed for that entity.
   runOnce
 }
@@ -10709,6 +10714,10 @@ fragment AiConversationBaseToolCall on AiConversationBaseToolCall {
     ...AiConversationQueryViewToolCall
   }
 
+  ... on AiConversationReadFileToolCall {
+    ...AiConversationReadFileToolCall
+  }
+
   ... on AiConversationReadSandboxFileToolCall {
     ...AiConversationReadSandboxFileToolCall
   }
@@ -11243,7 +11252,6 @@ fragment AiConversationPromptCodingSessionToolCall on AiConversationPromptCoding
 
 fragment AiConversationPromptCodingSessionToolCallArgs on AiConversationPromptCodingSessionToolCallArgs {
   __typename
-  agentSessionId
   prompt
   queued
 }
@@ -11343,6 +11351,31 @@ fragment AiConversationQueryViewToolCallArgsView on AiConversationQueryViewToolC
   }
   predefinedView
   type
+}
+
+fragment AiConversationReadFileToolCall on AiConversationReadFileToolCall {
+  __typename
+  # The arguments of the tool call.
+  rawArgs
+  # The arguments to the tool call.
+  args {
+    ...AiConversationReadFileToolCallArgs
+  }
+  # The name of the tool that was called.
+  name
+  # The result of the tool call.
+  rawResult
+  displayInfo {
+    ...AiConversationToolDisplayInfo
+  }
+}
+
+fragment AiConversationReadFileToolCallArgs on AiConversationReadFileToolCallArgs {
+  __typename
+  assetUrl
+  mode
+  name
+  query
 }
 
 fragment AiConversationReadSandboxFileToolCall on AiConversationReadSandboxFileToolCall {

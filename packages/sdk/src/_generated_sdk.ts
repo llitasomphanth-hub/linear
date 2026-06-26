@@ -2036,12 +2036,10 @@ export class AiConversationPromptCodingSessionToolCall extends Request {
 export class AiConversationPromptCodingSessionToolCallArgs extends Request {
   public constructor(request: LinearRequest, data: L.AiConversationPromptCodingSessionToolCallArgsFragment) {
     super(request);
-    this.agentSessionId = data.agentSessionId;
     this.prompt = data.prompt;
     this.queued = data.queued ?? undefined;
   }
 
-  public agentSessionId: string;
   public prompt: string;
   public queued?: boolean | null;
 }
@@ -2252,6 +2250,52 @@ export class AiConversationQueryViewToolCallArgsView extends Request {
   public predefinedView?: string | null;
   public type: string;
   public group?: AiConversationSearchEntitiesToolCallResultEntities | null;
+}
+/**
+ * AiConversationReadFileToolCall model
+ *
+ * @param request - function to call the graphql client
+ * @param data - L.AiConversationReadFileToolCallFragment response data
+ */
+export class AiConversationReadFileToolCall extends Request {
+  public constructor(request: LinearRequest, data: L.AiConversationReadFileToolCallFragment) {
+    super(request);
+    this.rawArgs = parseJson(data.rawArgs) ?? undefined;
+    this.rawResult = parseJson(data.rawResult) ?? undefined;
+    this.args = data.args ? new AiConversationReadFileToolCallArgs(request, data.args) : undefined;
+    this.displayInfo = new AiConversationToolDisplayInfo(request, data.displayInfo);
+    this.name = data.name;
+  }
+
+  /** The arguments of the tool call. */
+  public rawArgs?: Record<string, unknown> | null;
+  /** The result of the tool call. */
+  public rawResult?: Record<string, unknown> | null;
+  /** The arguments to the tool call. */
+  public args?: AiConversationReadFileToolCallArgs | null;
+  public displayInfo: AiConversationToolDisplayInfo;
+  /** The name of the tool that was called. */
+  public name: L.AiConversationTool;
+}
+/**
+ * AiConversationReadFileToolCallArgs model
+ *
+ * @param request - function to call the graphql client
+ * @param data - L.AiConversationReadFileToolCallArgsFragment response data
+ */
+export class AiConversationReadFileToolCallArgs extends Request {
+  public constructor(request: LinearRequest, data: L.AiConversationReadFileToolCallArgsFragment) {
+    super(request);
+    this.assetUrl = data.assetUrl ?? undefined;
+    this.name = data.name ?? undefined;
+    this.query = data.query ?? undefined;
+    this.mode = data.mode ?? undefined;
+  }
+
+  public assetUrl?: string | null;
+  public name?: string | null;
+  public query?: string | null;
+  public mode?: L.AiConversationReadFileToolCallArgsMode | null;
 }
 /**
  * AiConversationReadSandboxFileToolCall model
@@ -24528,6 +24572,7 @@ export class WorkflowDefinition extends Request {
   public constructor(request: LinearRequest, data: L.WorkflowDefinitionFragment) {
     super(request);
     this.activities = data.activities;
+    this.applyToSubTeams = data.applyToSubTeams;
     this.archivedAt = parseDate(data.archivedAt) ?? undefined;
     this.color = data.color ?? undefined;
     this.conditions = data.conditions ?? undefined;
@@ -24563,6 +24608,8 @@ export class WorkflowDefinition extends Request {
 
   /** The ordered list of activities (actions) that are executed when the workflow triggers, such as updating issue properties, sending notifications, or calling webhooks. */
   public activities: L.Scalars["JSONObject"];
+  /** Whether the workflow should apply to sub teams. */
+  public applyToSubTeams: boolean;
   /** The time at which the entity was archived. Null if the entity has not been archived. */
   public archivedAt?: Date | null;
   /** The color of the workflow as a HEX string. Used in the UI to visually identify the workflow. */
@@ -52304,6 +52351,7 @@ export {
   AiConversationPartType,
   AiConversationQueryUpdatesToolCallArgsUpdateType,
   AiConversationQueryViewToolCallArgsMode,
+  AiConversationReadFileToolCallArgsMode,
   AiConversationStatus,
   AiConversationSubscribeToEventToolCallArgsKind,
   AiConversationSubscribeToEventToolCallArgsType,
